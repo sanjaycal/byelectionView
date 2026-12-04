@@ -1,6 +1,13 @@
 export const EC_RESULTS_URL = 'https://enr.elections.ca/DownloadResults.aspx'
 
 /**
+ * The ENR web pages. The per-riding page carries the polls reporting line that
+ * the tab delimited download does not; the listing page maps each riding name
+ * to the `ed` id those pages are addressed by.
+ */
+export const EC_DISTRICTS_URL = 'https://enr.elections.ca/ElectoralDistricts.aspx?lang=e'
+
+/**
  * The Elections Canada download endpoint does not send CORS headers, so a browser
  * cannot read it directly. Each proxy below turns the request into a CORS query.
  * `{url}` is replaced with the URL-encoded target URL.
@@ -22,7 +29,61 @@ export function buildProxyUrl(template, target) {
   return template.replace(/\{url\}/g, encodeURIComponent(target)).replace(/\{raw\}/g, target)
 }
 
-const HEADER_MARKER = 'Electoral district number'
+/**
+ * Riding names arrive with different dashes depending on the source: the
+ * download uses `--`, the ENR web pages an en dash, the UI an em dash.
+ */
+export function normalizeRidingName(name) {
+  return (name ?? '')
+    .replace(/[—–]/g, '--')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+}
+
+export function ridingPageUrl(ed) {
+  return `https://enr.elections.ca/ElectoralDistricts.aspx?ed=${ed}&lang=e`
+}
+
+const DISTRICT_LINK_HTML = /ElectoralDistricts\.aspx\?ed=(\d+)&(?:amp;)?[^"']*"[^>]*>([^<]+)</g
+const DISTRICT_LINK_MARKDOWN = /\[([^\]]+)\]\([^)]*ElectoralDistricts\.aspx\?ed=(\d+)[^)]*\)/g
+
+/**
+ * Parses the districts listing page into a map of riding name (normalised) to
+ * the `ed` id used by the per-riding results pages. The ids are an internal
+ * numbering, not the electoral district numbers in the download. Proxies hand
+ * back either the raw HTML or a markdown rendering, so match both link shapes.
+ */
+export function parseDistrictsIndex(text) {
+  const ids = new Map()
+  const add = (name, ed) => {
+    const key = normalizeRidingName(name)
+    if (key && !ids.has(key)) ids.set(key, ed)
+  }
+  for (const match of text.matchAll(DISTRICT_LINK_HTML)) add(match[2], match[1])
+  for (const match of text.matchAll(DISTRICT_LINK_MARKDOWN)) add(match[1], match[2])
+  return ids
+}
+
+/**
+ * Reads the "Polls Reporting: N of M (P %)" line off a riding results page.
+ * The value sits in its own markup element after the label, and proxies return
+ * either raw HTML or markdown text, so allow a short gap and match the plain
+ * text rather than the tags.
+ */
+export function parsePollsReporting(text) {
+  const match = text.match(
+    /Polls\s+Reporting:?\s*[\s\S]{0,400}?(\d[\d,]*)\s*of\s*([\d,]+)\s*\(\s*([\d.]+)\s*%\s*\)/i
+  )
+  if (!match) return null
+  return {
+    reporting: Number(match[1].replace(/,/g, '')),
+    total: Number(match[2].replace(/,/g, '')),
+    pct: Number.parseFloat(match[3]) || 0
+  }
+}
+
+export const HEADER_MARKER = 'Electoral district number'
 
 /**
  * The download timestamp line. Some proxies (r.jina.ai) prepend their own
@@ -151,16 +212,20 @@ export function parseResults(text) {
   return { ridings: out, updatedLine }
 }
 
-/** Fetches the download through a CORS proxy, validating the response shape. */
-export async function fetchResults(target, template, signal) {
+/** Fetches a URL through a CORS proxy, or directly for same-origin paths. */
+export async function fetchText(target, template, signal) {
   // Same-origin (relative) sources are fetched directly, no proxy needed.
   const proxyUrl = target.startsWith('/') ? target : buildProxyUrl(template, target)
   if (!proxyUrl) throw new Error('No proxy configured')
 
   const res = await fetch(proxyUrl, { signal, headers: { Accept: 'text/plain, */*' } })
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  return res.text()
+}
 
-  const text = await res.text()
+/** Fetches the download through a CORS proxy, validating the response shape. */
+export async function fetchResults(target, template, signal) {
+  const text = await fetchText(target, template, signal)
   if (!text.includes(HEADER_MARKER)) {
     throw new Error('Proxy response did not contain the results table')
   }

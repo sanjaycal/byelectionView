@@ -1,8 +1,8 @@
 <script>
-  import { partyColor, contrastText, formatNumber, formatPct, formatDelta } from '../format.js'
+  import { partyColor, contrastText, formatNumber, formatPct, formatDelta, MARK_MIN_PCT } from '../format.js'
   import { abbreviateParty, barContrast, shortenIfNeeded } from '../partyLabel.js'
 
-  let { riding, previous, onclose } = $props()
+  let { riding, previous, polls, onclose } = $props()
 
   const previousByParty = $derived(
     new Map((previous?.candidates ?? []).map((c) => [c.party, c]))
@@ -91,7 +91,7 @@
                 <span class="bar-under">{formatDelta(delta)}</span>
                 <span class="bar-over" aria-hidden="true">{formatDelta(delta)}</span>
               </span>
-              {#if mark != null}
+              {#if mark != null && mark >= MARK_MIN_PCT}
                 <span
                   class="marker"
                   style="left:{mark}%"
@@ -105,6 +105,9 @@
           {/each}
         </div>
         <dl class="foot-stats">
+          {#if polls}
+            <div><dt>Polls reporting</dt><dd>{formatNumber(polls.reporting)} of {formatNumber(polls.total)} ({formatPct(polls.pct)})</dd></div>
+          {/if}
           <div><dt>Ballots cast</dt><dd>{formatNumber(riding.totalBallots)}</dd></div>
           <div><dt>Rejected</dt><dd>{formatNumber(riding.rejected)}</dd></div>
           <div><dt>Valid votes</dt><dd>{formatNumber(riding.totalBallots - riding.rejected)}</dd></div>
@@ -154,7 +157,7 @@
                   <span class="bar-under">{formatPct(candidate.pct)}</span>
                   <span class="bar-over" aria-hidden="true">{formatPct(candidate.pct)}</span>
                 </span>
-                {#if mark != null}
+                {#if mark != null && mark >= MARK_MIN_PCT}
                   <span
                     class="marker"
                     style="left:{mark}%"

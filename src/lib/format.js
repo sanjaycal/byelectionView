@@ -9,6 +9,10 @@ const PARTY_COLORS = {
   Independent: '#9aa5a0'
 }
 
+/** Alternate-result markers are hidden below this share. A sliver of
+ * triangles jammed against the left edge of a row reads as noise. */
+export const MARK_MIN_PCT = 1
+
 /** Maps Wikipedia party labels onto Elections Canada party names. */
 export function normalizeParty(party) {
   if (!party) return party

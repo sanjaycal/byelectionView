@@ -2,12 +2,28 @@
   import { onMount } from 'svelte'
   import ByElectionCard from './lib/components/ByElectionCard.svelte'
   import ResultsModal from './lib/components/ResultsModal.svelte'
-  import { EC_RESULTS_URL, PROXY_TEMPLATES, fetchResults, parseResults } from './lib/ec.js'
+  import {
+    EC_DISTRICTS_URL,
+    EC_RESULTS_URL,
+    HEADER_MARKER,
+    PROXY_TEMPLATES,
+    fetchText,
+    normalizeRidingName,
+    parseDistrictsIndex,
+    parsePollsReporting,
+    parseResults,
+    ridingPageUrl
+  } from './lib/ec.js'
   import { previousFor, previousCount } from './lib/previous.js'
 
-  const REFRESH_OPTIONS = [10, 15, 30, 60]
-  const MIN_REFRESH_MS = 10_000
-  const MAX_REFRESH_MS = 60_000
+  const REFRESH_OPTIONS = [30, 60, 120, 180, 240, 300]
+  const MIN_REFRESH_MS = 30_000
+  const MAX_REFRESH_MS = 300_000
+
+  // Polls reporting comes from the per-riding ENR pages, which change far more
+  // slowly than the vote counts, so re-fetch them at most once a minute rather
+  // than on every results poll.
+  const POLLS_REFRESH_MS = 60_000
 
   let REFRESH_MS = $state(MIN_REFRESH_MS)
 
@@ -41,12 +57,20 @@
   let timer = null
   let controller = null
 
-  async function load() {
-    controller?.abort()
-    controller = new AbortController()
+  // Polls reporting, keyed by riding. Fetched from the per-riding ENR pages
+  // through the same proxy fallback as the results download.
+  let pollsById = $state({})
+  let pollsController = null
+  let pollsBusy = false
+  let pollsLastAt = 0
+  let districtIds = null
 
-    // Try the chosen proxy first, then fall back through the others so one
-    // blocked proxy does not take the whole dashboard down.
+  /**
+   * Tries the chosen proxy first, then falls back through the others so one
+   * blocked proxy does not take the whole dashboard down. `check` throws when
+   * the response is not the page we asked for.
+   */
+  async function fetchViaFallback(target, check, signal) {
     const ordered = [
       proxy,
       ...PROXY_TEMPLATES.filter((p) => p.id !== proxy.id && p.template)
@@ -54,33 +78,115 @@
 
     let lastError = null
     for (const option of ordered) {
-      if (sourceUrl.startsWith('/')) {
-        try {
-          const text = await fetchResults(sourceUrl, option.template, controller.signal)
-          apply(text, 'direct')
-          return
-        } catch (err) {
-          if (err.name === 'AbortError') return
-          lastError = err
-          break
-        }
-      }
-
       try {
-        const text = await fetchResults(sourceUrl, option.template, controller.signal)
-        apply(text, option.label)
+        const text = await fetchText(target, option.template, signal)
+        check(text)
         proxyId = option.id
         localStorage.setItem('byelection.proxy', option.id)
-        return
+        return { text, label: option.label }
       } catch (err) {
-        if (err.name === 'AbortError') return
+        if (err.name === 'AbortError') throw err
         lastError = err
       }
     }
+    throw lastError ?? new Error('No proxy could reach the source')
+  }
 
-    status = 'error'
-    error = lastError?.message ?? 'unknown error'
-    nextRefresh = Date.now() + REFRESH_MS
+  function checkResultsTable(text) {
+    if (!text.includes(HEADER_MARKER)) {
+      throw new Error('Proxy response did not contain the results table')
+    }
+  }
+
+  function checkDistrictsIndex(text) {
+    if (!/ElectoralDistricts\.aspx\?ed=\d+/.test(text)) {
+      throw new Error('Districts page did not list any ridings')
+    }
+  }
+
+  function checkPollsPage(text) {
+    if (!parsePollsReporting(text)) {
+      throw new Error('Riding page did not include a polls reporting line')
+    }
+  }
+
+  async function load() {
+    controller?.abort()
+    controller = new AbortController()
+
+    // Same-origin (relative) fixtures are read directly, no proxy fallback.
+    if (sourceUrl.startsWith('/')) {
+      try {
+        const text = await fetchText(sourceUrl, '', controller.signal)
+        checkResultsTable(text)
+        apply(text, 'direct')
+      } catch (err) {
+        if (err.name === 'AbortError') return
+        status = 'error'
+        error = err?.message ?? 'unknown error'
+        nextRefresh = Date.now() + REFRESH_MS
+      }
+      return
+    }
+
+    try {
+      const { text, label } = await fetchViaFallback(
+        sourceUrl,
+        checkResultsTable,
+        controller.signal
+      )
+      apply(text, label)
+    } catch (err) {
+      if (err.name === 'AbortError') return
+      status = 'error'
+      error = err?.message ?? 'unknown error'
+      nextRefresh = Date.now() + REFRESH_MS
+    }
+  }
+
+  async function loadPolls() {
+    if (sourceUrl.startsWith('/') || !ridings.length) return
+    if (pollsBusy || Date.now() - pollsLastAt < POLLS_REFRESH_MS) return
+
+    pollsBusy = true
+    pollsLastAt = Date.now()
+    pollsController = new AbortController()
+
+    try {
+      // The ed ids the riding pages are addressed by are stable for the
+      // event, so fetch the districts listing once and keep the map.
+      if (!districtIds) {
+        const { text } = await fetchViaFallback(
+          EC_DISTRICTS_URL,
+          checkDistrictsIndex,
+          pollsController.signal
+        )
+        districtIds = parseDistrictsIndex(text)
+      }
+
+      for (const riding of ridings) {
+        if (pollsController.signal.aborted) return
+        const ed = districtIds.get(normalizeRidingName(riding.name))
+        if (!ed) continue
+        try {
+          const { text } = await fetchViaFallback(
+            ridingPageUrl(ed),
+            checkPollsPage,
+            pollsController.signal
+          )
+          pollsById[riding.id || riding.name] = parsePollsReporting(text)
+        } catch (err) {
+          if (err.name === 'AbortError') return
+          // One riding's page failing should not stop the others.
+        }
+      }
+    } catch (err) {
+      if (err.name !== 'AbortError') {
+        // Polls are a nice-to-have; the results keep flowing without them.
+      }
+    } finally {
+      pollsBusy = false
+    }
   }
 
   function apply(text, viaLabel) {
@@ -92,6 +198,8 @@
     error = ''
     via = viaLabel
     nextRefresh = Date.now() + REFRESH_MS
+    // Runs at most once a minute; the results poll drives it.
+    loadPolls()
   }
 
   function startPolling() {
@@ -156,10 +264,14 @@
       stopPolling()
       clearInterval(tick)
       controller?.abort()
+      pollsController?.abort()
     }
   })
 
   const secondsLeft = $derived(Math.max(0, Math.ceil((nextRefresh - now) / 1000)))
+  const countdownLabel = $derived(
+    secondsLeft >= 60 ? `${Math.floor(secondsLeft / 60)}m ${secondsLeft % 60}s` : `${secondsLeft}s`
+  )
 </script>
 
 <header class="topbar">
@@ -172,7 +284,7 @@
     <span class="dot" class:live={status === 'live'} class:error={status === 'error'}></span>
     <span class="line">
       {#if status === 'live'}
-        live &mdash; next refresh in {secondsLeft}s
+        live &mdash; next refresh in {countdownLabel}
       {:else if status === 'error'}
         error &mdash; {error}
       {:else}
@@ -214,7 +326,9 @@
         onchange={(event) => changeRefreshTime(event.currentTarget.value)}
       >
         {#each REFRESH_OPTIONS as seconds (seconds)}
-          <option value={String(seconds * 1000)}>{seconds}s</option>
+          <option value={String(seconds * 1000)}>
+            {seconds >= 60 ? `${seconds / 60}m` : `${seconds}s`}
+          </option>
         {/each}
       </select>
     </label>
@@ -230,7 +344,12 @@
   {#if ridings.length}
     <div class="grid">
       {#each ridings as riding (riding.id)}
-        <ByElectionCard {riding} previous={previousFor(riding.name)} onopen={(r) => (selected = r)} />
+        <ByElectionCard
+          {riding}
+          polls={pollsById[riding.id || riding.name]}
+          previous={previousFor(riding.name)}
+          onopen={(r) => (selected = r)}
+        />
       {/each}
     </div>
   {:else if status === 'error'}
@@ -241,7 +360,12 @@
 </main>
 
 {#if selected}
-  <ResultsModal riding={selected} {previous} onclose={() => (selected = null)} />
+  <ResultsModal
+    riding={selected}
+    polls={pollsById[selected.id || selected.name]}
+    {previous}
+    onclose={() => (selected = null)}
+  />
 {/if}
 
 <style>

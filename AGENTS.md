@@ -23,8 +23,8 @@ another one.
 ## Data flow
 
 1. `src/App.svelte` calls `fetchResults()` in `src/lib/ec.js` on a timer. The
-   interval is 10s by default and is user-selectable (10s/15s/30s/60s) from the
-   settings panel; it is clamped to the 10-60s window and persisted in
+   interval is 30s by default and is user-selectable (30s/1m/2m/3m/4m/5m) from the
+   settings panel; it is clamped to the 30s-5m window and persisted in
    `localStorage` under `byelection.refreshTime`.
 2. The Elections Canada endpoint sends no CORS headers, so the request goes
    through a CORS proxy. `PROXY_TEMPLATES` lists them; the app tries the
@@ -39,15 +39,38 @@ another one.
    used for the live view.
 5. The modal's right hand column comes from `src/data/previous-results-2025.json`,
    looked up by riding name through `src/lib/previous.js`.
+6. "Polls reporting" is scraped from the per-riding ENR pages (the download has
+   no poll counts); see the note below for how that works.
 
 ## Things that are true and easy to break
 
-- **"Polls reporting" is `N/A` and always will be.** The download file has no
-  poll counts. Do not invent them. Ballots cast is shown instead.
+- **"Polls reporting" comes from the per-riding ENR web pages, not the download.**
+  The tab delimited file still has no poll counts. Each riding's page
+  (`ElectoralDistricts.aspx?ed=<ed>`) carries a `Polls Reporting: N of M (P %)`
+  line; the `ed` ids are an internal numbering (not the district numbers in
+  the download) and are mapped from the districts listing page once, then
+  cached (`districtIds` in App.svelte). Matching normalises em/en dashes to
+  `--` (`normalizeRidingName` in ec.js). Polls are scraped through the same
+  CORS proxy fallback as the results but at most once a minute
+  (`POLLS_REFRESH_MS`), not on every poll, and failures are silent — the
+  cards fall back to `N/A`. Ballots cast is shown alongside.
 - **The 2025 file is generated, not hand-edited.** `scripts/fetch-previous-results.mjs`
   pulls riding results from Wikipedia (whose underlying source is Elections
   Canada). It keys them by the Elections Canada spelling (`Chicoutimi--Le
-  Fjord`) while the UI shows em dashes; `previous.js` normalises both.
+  Fjord`) while the UI shows em dashes; `previous.js` normalises both. Some
+  riding articles are titled `... (federal electoral district)` because the
+  bare name redirects elsewhere (Rosemont's points at the neighbourhood) —
+  `toEcName` strips the suffix, so pass the full title to `--only`.
+  `previous.js` also derives a surname per candidate (last word of the name):
+  the modal keys its rows by surname + party, and several 2025 races ran
+  multiple Independents, which would otherwise collide.
+  Several English data templates were left half-filled (empty turnout /
+  rejected cells — Yorkton—Melville among them); `--fill` re-fetches those
+  entries and tops the gaps up from the French data template
+  (`Modèle:Élection générale canadienne de 2025 — <riding>`, params
+  `rejetés=` / `inscrits=`), then derives ballots cast (valid + rejected) and
+  turnout (ballots ÷ electors). Re-run `npm run fetch:previous -- --fill`
+  whenever entries show `null` summary numbers.
 - **Wikipedia rate limits aggressively.** The generator runs one request at a
   time with backoff and writes progress to disk so it can be re-run. Do not add
   parallel workers — that is what caused the 429s before.
@@ -147,6 +170,11 @@ border trick the old `::before`/`::after` markers used.
 
 `.marker` and `.tri` are global in `app.css`, because both the card and the
 modal render them and scoped styles would not reach across.
+
+Markers are suppressed below `MARK_MIN_PCT` (1%) in `format.js`: a party that
+won a sliver last time parks its triangles hard against the left edge of the
+row, where they read as noise. The same rule hides the by-election markers on
+the previous column while the by-election counts are still at zero.
 
 `barContrast()` also watches the row's `style` attribute. New results change
 `--pct`, which moves the fill edge without changing the size of the row, so

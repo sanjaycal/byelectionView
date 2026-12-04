@@ -1,8 +1,8 @@
 <script>
-  import { partyColor, contrastText, formatNumber, formatPct } from '../format.js'
+  import { partyColor, contrastText, formatNumber, formatPct, MARK_MIN_PCT } from '../format.js'
   import { abbreviateParty, barContrast, shortenIfNeeded } from '../partyLabel.js'
 
-  let { riding, previous, onopen } = $props()
+  let { riding, previous, polls, onopen } = $props()
 
   const top = $derived(riding.candidates.slice(0, 5))
   const previousPct = $derived(
@@ -21,7 +21,13 @@
   <dl class="stats">
     <div>
       <dt>Polls reporting</dt>
-      <dd class="na">N/A</dd>
+      {#if polls}
+        <dd title="{polls.reporting} of {polls.total} ({formatPct(polls.pct)})">
+          {formatNumber(polls.reporting)}/{formatNumber(polls.total)}
+        </dd>
+      {:else}
+        <dd class="na">N/A</dd>
+      {/if}
     </div>
     <div>
       <dt>Ballots cast</dt>
@@ -68,7 +74,7 @@
           <span class="bar-under">{formatPct(candidate.pct)}</span>
           <span class="bar-over" aria-hidden="true">{formatPct(candidate.pct)}</span>
         </span>
-        {#if mark != null}
+        {#if mark != null && mark >= MARK_MIN_PCT}
           <span
             class="marker"
             style="left:{mark}%"
