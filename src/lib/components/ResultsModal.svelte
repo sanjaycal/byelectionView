@@ -44,9 +44,6 @@
       <section class="col">
         <h3>Current results</h3>
         <p class="sub">by-election &mdash; {riding.type}</p>
-        {#if previous}
-          <p class="legend"><span class="tick"></span>2025 general election</p>
-        {/if}
         <div class="rows">
           <div class="head">
             <span>Candidate</span>
@@ -118,7 +115,6 @@
         <h3>Previous results</h3>
         <p class="sub">2025 federal general election</p>
         {#if previous}
-          <p class="legend"><span class="tick"></span>by-election result</p>
           <div class="rows">
             <div class="head">
               <span>Candidate</span>
@@ -260,7 +256,20 @@
     grid-template-columns: 3fr 2fr;
   }
 
+  /* Each column spans four rows of the .columns grid and inherits its
+     tracks, so the candidate-list row is sized by the taller of the two
+     lists and the foot stats start level in both columns even when the
+     elections ran different numbers of candidates. The children must stay
+     in lockstep — heading, subtitle, rows, foot stats — bump the span if a
+     fifth child is added. */
   .col {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    /* An implicit auto column would size to the max-content of the rows
+       and overflow the narrower column, clipping the vote numbers; take
+       exactly the available width instead. */
+    grid-template-columns: minmax(0, 1fr);
     padding: 0.95rem 1.1rem 1.2rem;
     border-right: 1px solid var(--line);
     min-width: 0;
@@ -304,7 +313,10 @@
     letter-spacing: 0.12em;
     text-transform: uppercase;
     color: var(--dim);
-    padding: 0 0.6rem 0.5rem;
+    /* "Candidate" sits flush with the left edge of the bars below — their
+       fill starts at the row edge, not at the text inset — while the right
+       padding keeps the numeric headers over their columns. */
+    padding: 0 0.6rem 0.5rem 0;
     border-bottom: 1px solid var(--line);
   }
 
@@ -424,25 +436,6 @@
 
   .delta.down {
     color: var(--down);
-  }
-
-  .legend {
-    display: flex;
-    align-items: center;
-    gap: 0.3rem;
-    font-size: 0.82rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--dim);
-    margin-top: 0.6rem;
-  }
-
-  .legend .tick {
-    display: inline-block;
-    width: 3px;
-    height: 15px;
-    background: var(--text);
-    opacity: 0.7;
   }
 
   .foot-stats {
