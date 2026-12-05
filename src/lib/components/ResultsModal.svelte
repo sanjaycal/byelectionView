@@ -211,6 +211,11 @@
     background: var(--panel);
     position: sticky;
     top: 0;
+    /* The candidate rows are position: relative with opaque gradient
+       backgrounds and come later in the DOM, so without a z-index they
+       paint over the header while the modal scrolls (only visible on
+       short screens, where the modal content overflows and scrolls). */
+    z-index: 1;
   }
 
   header h2 {
