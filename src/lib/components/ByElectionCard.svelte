@@ -100,6 +100,11 @@
        rule under it lines up across every card in that row. */
     grid-row: span 3;
     grid-template-rows: subgrid;
+    /* An implicit auto column would size to the max-content of the widest
+       candidate row and overflow (clipping the badge and the vote/pct
+       columns) once the card is narrower than that. Take exactly the
+       available width instead and let the rows shrink inside it. */
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
     width: 100%;
     min-width: 0;

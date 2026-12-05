@@ -125,10 +125,15 @@ These cost real time; check them before assuming the CSS is broken.
   three rows (name header, stats, candidate list) share the implicit row
   tracks of the card grid. A riding name that wraps to two lines sizes the
   header track for every card in that visual row, and the rule under the
-  name stays level across the row. Without subgrid (older browsers) the
-  declaration is dropped and the card degrades to a plain stacked grid, which
-  looks like the old flex column. If a fourth section is added to the card,
-  bump the span and keep the section a direct child of the card.
+  name stays level across the row. The card also declares
+  `grid-template-columns: minmax(0, 1fr)`: without it the single implicit
+  `auto` column sizes to the max-content of the widest candidate row and
+  overflows the card, which `overflow: hidden` turns into the badge and the
+  vote/pct columns being clipped on narrow screens. Without subgrid (older
+  browsers) the rows declaration is dropped and the card degrades to a
+  plain stacked grid, which looks like the old flex column. If a fourth
+  section is added to the card, bump the span and keep the section a direct
+  child of the card.
 
 ## The bar-with-text technique
 
