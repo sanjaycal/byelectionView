@@ -309,4 +309,17 @@
     font-size: 0.95rem;
     padding-top: 0.05rem;
   }
+
+  /* Thin screens: no minimum gap between the name/party block and the vote
+     count — the name can run right up to the numbers. The pct column keeps
+     a small margin so its digits never butt against the votes. */
+  @media (max-width: 480px) {
+    .candidates li.row {
+      gap: 0;
+    }
+
+    .pct {
+      margin-left: 0.35rem;
+    }
+  }
 </style>

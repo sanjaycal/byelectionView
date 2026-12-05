@@ -486,4 +486,34 @@
       border-bottom: 1px solid var(--line);
     }
   }
+
+  /* Thin screens: the fixed numeric columns eat nearly the whole row, so a
+     fixed flex gap prices the candidate name out of what is left. Drop the
+     row gap so the name block can shrink to nothing and run right up to the
+     vote count, slim the numeric columns (6.5/6.5/5.5rem does not even fit
+     a 400px row), and keep the columns apart with a margin the growing
+     `.who` never has to pay for. The head row mirrors the rows so its
+     column titles stay over the numbers. */
+  @media (max-width: 480px) {
+    .row,
+    .head {
+      gap: 0;
+    }
+
+    .num {
+      width: 5rem;
+    }
+
+    .num.pct {
+      width: 4.25rem;
+    }
+
+    .num.delta {
+      width: 3.75rem;
+    }
+
+    .num + .num {
+      margin-left: 0.4rem;
+    }
+  }
 </style>
