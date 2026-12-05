@@ -214,8 +214,11 @@
     /* The candidate rows are position: relative with opaque gradient
        backgrounds and come later in the DOM, so without a z-index they
        paint over the header while the modal scrolls (only visible on
-       short screens, where the modal content overflows and scrolls). */
-    z-index: 1;
+       short screens, where the modal content overflows and scrolls).
+       z-index 1 covers the rows; the 2025 marker triangles are
+       z-index 1 themselves and the rows do not create a stacking
+       context, so the header needs 2 to clear them too. */
+    z-index: 2;
   }
 
   header h2 {
