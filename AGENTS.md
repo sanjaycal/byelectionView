@@ -120,6 +120,15 @@ These cost real time; check them before assuming the CSS is broken.
   (`flex: 1 1 auto; min-width: 0`). Without that the header sat wherever the
   word "Candidate" happened to end, and the column titles did not line up
   with the numbers under them.
+- **Card sections are aligned across each grid row with subgrid.** Each card
+  is `display: grid; grid-row: span 3; grid-template-rows: subgrid`, so its
+  three rows (name header, stats, candidate list) share the implicit row
+  tracks of the card grid. A riding name that wraps to two lines sizes the
+  header track for every card in that visual row, and the rule under the
+  name stays level across the row. Without subgrid (older browsers) the
+  declaration is dropped and the card degrades to a plain stacked grid, which
+  looks like the old flex column. If a fourth section is added to the card,
+  bump the span and keep the section a direct child of the card.
 
 ## The bar-with-text technique
 

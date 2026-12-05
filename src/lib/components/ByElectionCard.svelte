@@ -94,8 +94,12 @@
 
 <style>
   .card {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    /* Span three rows of the card grid and inherit its tracks, so the
+       header row is sized by the tallest name in the visual row and the
+       rule under it lines up across every card in that row. */
+    grid-row: span 3;
+    grid-template-rows: subgrid;
     gap: 1rem;
     width: 100%;
     min-width: 0;
