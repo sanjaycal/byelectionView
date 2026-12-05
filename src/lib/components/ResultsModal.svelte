@@ -1,18 +1,18 @@
 <script>
-  import { partyColor, contrastText, formatNumber, formatPct, formatDelta, MARK_MIN_PCT } from '../format.js'
+  import { partyColor, contrastText, formatNumber, formatPct, formatDelta, compareKey, MARK_MIN_PCT } from '../format.js'
   import { abbreviateParty, barContrast, shortenIfNeeded } from '../partyLabel.js'
 
   let { riding, previous, polls, onclose } = $props()
 
-  const previousByParty = $derived(
-    new Map((previous?.candidates ?? []).map((c) => [c.party, c]))
+  const previousByKey = $derived(
+    new Map((previous?.candidates ?? []).map((c) => [compareKey(c), c]))
   )
-  const currentByParty = $derived(
-    new Map(riding.candidates.map((c) => [c.party, c]))
+  const currentByKey = $derived(
+    new Map(riding.candidates.map((c) => [compareKey(c), c]))
   )
 
   function swing(candidate) {
-    const before = previousByParty.get(candidate.party)
+    const before = previousByKey.get(compareKey(candidate))
     if (!before) return null
     return candidate.pct - before.pct
   }
@@ -56,7 +56,7 @@
           </div>
           {#each riding.candidates as candidate, i (candidate.surname + candidate.party)}
             {@const delta = swing(candidate)}
-            {@const mark = previousByParty.get(candidate.party)?.pct}
+            {@const mark = previousByKey.get(compareKey(candidate))?.pct}
             {@const colour = partyColor(candidate.party)}
             <div
               class="row"
@@ -126,7 +126,7 @@
               <span class="num pct">%</span>
             </div>
             {#each previous.candidates as candidate, i (candidate.surname + candidate.party)}
-              {@const mark = currentByParty.get(candidate.party)?.pct}
+              {@const mark = currentByKey.get(compareKey(candidate))?.pct}
               {@const colour = partyColor(candidate.party)}
               <div
                 class="row"

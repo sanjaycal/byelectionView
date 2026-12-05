@@ -64,6 +64,12 @@ another one.
   `previous.js` also derives a surname per candidate (last word of the name):
   the modal keys its rows by surname + party, and several 2025 races ran
   multiple Independents, which would otherwise collide.
+  Current-vs-2025 comparisons (the swing column and the triangle markers in
+  both the card and the modal) all go through `compareKey()` in `format.js`:
+  parties match by label alone, but an Independent is not a party, so
+  Independents match by surname + party — a by-election Independent is only
+  compared with the 2025 Independent of the same name, and one without a
+  namesake gets no swing and no marker at all.
   Several English data templates were left half-filled (empty turnout /
   rejected cells — Yorkton—Melville among them); `--fill` re-fetches those
   entries and tops the gaps up from the French data template

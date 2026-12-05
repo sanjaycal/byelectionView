@@ -13,6 +13,17 @@ const PARTY_COLORS = {
  * triangles jammed against the left edge of a row reads as noise. */
 export const MARK_MIN_PCT = 1
 
+/** Key that matches a by-election candidate against the same entity in the
+ * 2025 results. Parties are compared by label alone, but an Independent is
+ * not a party: a riding's Independents are different people (Carleton ran
+ * 62 of them in 2025), so an Independent only matches the 2025 Independent
+ * with the same surname, and one without a namesake gets no comparison. */
+export function compareKey(candidate) {
+  const party = candidate.party ?? ''
+  if (/independ/i.test(party)) return `${party}|${candidate.surname ?? ''}`
+  return party
+}
+
 /** Maps Wikipedia party labels onto Elections Canada party names. */
 export function normalizeParty(party) {
   if (!party) return party

@@ -1,12 +1,12 @@
 <script>
-  import { partyColor, contrastText, formatNumber, formatPct, MARK_MIN_PCT } from '../format.js'
+  import { partyColor, contrastText, formatNumber, formatPct, compareKey, MARK_MIN_PCT } from '../format.js'
   import { abbreviateParty, barContrast, shortenIfNeeded } from '../partyLabel.js'
 
   let { riding, previous, polls, onopen } = $props()
 
   const top = $derived(riding.candidates.slice(0, 5))
   const previousPct = $derived(
-    new Map((previous?.candidates ?? []).map((c) => [c.party, c.pct]))
+    new Map((previous?.candidates ?? []).map((c) => [compareKey(c), c.pct]))
   )
 </script>
 
@@ -43,7 +43,7 @@
 
   <ol class="candidates">
     {#each top as candidate, i (candidate.surname + candidate.party)}
-      {@const mark = previousPct.get(candidate.party)}
+      {@const mark = previousPct.get(compareKey(candidate))}
       {@const colour = partyColor(candidate.party)}
       <li
         class="row"
