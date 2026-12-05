@@ -310,10 +310,12 @@
     padding-top: 0.05rem;
   }
 
-  /* Thin screens: no minimum gap between the name/party block and the vote
-     count — the name can run right up to the numbers. The pct column keeps
-     a small margin so its digits never butt against the votes. */
-  @media (max-width: 480px) {
+  /* Tall-narrow screens (phones, phone-ish windows): no minimum gap between
+     the name/party block and the vote count — the name can run right up to
+     the numbers. The pct column keeps a small margin so its digits never
+     butt against the votes. Gated on aspect ratio as well as width: a 10:18
+     window gets it at 500px wide, where a width-only gate would not fire. */
+  @media (max-width: 480px), (max-aspect-ratio: 10/18) {
     .candidates li.row {
       gap: 0;
     }

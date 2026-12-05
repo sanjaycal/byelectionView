@@ -487,14 +487,16 @@
     }
   }
 
-  /* Thin screens: the fixed numeric columns eat nearly the whole row, so a
-     fixed flex gap prices the candidate name out of what is left. Drop the
-     row gap so the name block can shrink to nothing and run right up to the
-     vote count, slim the numeric columns (6.5/6.5/5.5rem does not even fit
-     a 400px row), and keep the columns apart with a margin the growing
-     `.who` never has to pay for. The head row mirrors the rows so its
-     column titles stay over the numbers. */
-  @media (max-width: 480px) {
+  /* Tall-narrow screens (phones, phone-ish windows): the fixed numeric
+     columns eat nearly the whole row, so a fixed flex gap prices the
+     candidate name out of what is left. Drop the row gap so the name block
+     can shrink to nothing and run right up to the vote count, slim the
+     numeric columns (6.5/6.5/5.5rem does not even fit a 400px row), and
+     keep the columns apart with a margin the growing `.who` never has to
+     pay for. The head row mirrors the rows so its column titles stay over
+     the numbers. Gated on aspect ratio as well as width: a 10:18 window
+     gets it at 500px wide, where a width-only gate would not fire. */
+  @media (max-width: 480px), (max-aspect-ratio: 10/18) {
     .row,
     .head {
       gap: 0;
