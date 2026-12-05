@@ -191,6 +191,17 @@
 
   function apply(text, viaLabel) {
     const parsed = parseResults(text)
+
+    // A truncated or half-written download parses to zero ridings. That must
+    // not wipe the cards off the screen: keep the previous data up and try
+    // again on the next poll rather than dropping back to the loading screen.
+    if (!parsed.ridings.length && ridings.length) {
+      status = 'error'
+      error = 'source returned no ridings; keeping previous data'
+      nextRefresh = Date.now() + REFRESH_MS
+      return
+    }
+
     ridings = parsed.ridings
     sourceLine = parsed.updatedLine
     fetchedAt = new Date()
