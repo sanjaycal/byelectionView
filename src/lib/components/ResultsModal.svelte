@@ -102,15 +102,15 @@
           {/each}
         </div>
         <dl class="foot-stats">
-          {#if polls}
-            <div><dt>Polls reporting</dt><dd>{formatNumber(polls.reporting)} of {formatNumber(polls.total)} ({formatPct(polls.pct)})</dd></div>
-          {/if}
           <div><dt>Ballots cast</dt><dd>{formatNumber(riding.totalBallots)}</dd></div>
           <div><dt>Rejected</dt><dd>{formatNumber(riding.rejected)}</dd></div>
           <div><dt>Valid votes</dt><dd>{formatNumber(riding.totalBallots - riding.rejected)}</dd></div>
           {#if polls?.electors}
             <div><dt>Turnout</dt><dd>{formatPct((riding.totalBallots / polls.electors) * 100)}</dd></div>
             <div><dt>Electors</dt><dd>{formatNumber(polls.electors)}</dd></div>
+          {/if}
+          {#if polls}
+            <div><dt>Polls reporting</dt><dd>{formatNumber(polls.reporting)} of {formatNumber(polls.total)} ({formatPct(polls.pct)})</dd></div>
           {/if}
         </dl>
       </section>
@@ -171,9 +171,9 @@
             {/each}
           </div>
           <dl class="foot-stats">
-            <div><dt>Valid votes</dt><dd>{formatNumber(previous.totalValid)}</dd></div>
             <div><dt>Ballots cast</dt><dd>{formatNumber(previous.ballotsCast)}</dd></div>
             <div><dt>Rejected</dt><dd>{formatNumber(previous.rejected)}</dd></div>
+            <div><dt>Valid votes</dt><dd>{formatNumber(previous.totalValid)}</dd></div>
             <div><dt>Turnout</dt><dd>{formatPct(previous.turnout)}</dd></div>
             <div><dt>Electors</dt><dd>{formatNumber(previous.eligible)}</dd></div>
           </dl>
@@ -451,10 +451,23 @@
   }
 
   .foot-stats {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem 1.4rem;
+    display: grid;
+    /* As many equal columns as fit, so the pairs sit on one row while
+       there is room and wrap onto aligned table rows — with however many
+       pairs land on each — once there is not. The minimum is what decides
+       where the rows break; minmax(0, 1fr) would cram everything into one
+       squeezed row instead. */
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+    gap: 0.55rem 1rem;
     margin: 0.8rem 0 0;
+  }
+
+  /* The 2025 column runs five pairs to the current column's six, so it
+     reaches the row edge sooner; a slightly wider minimum keeps it at
+     three columns (3+2) on a full width modal instead of stranding the
+     last pair alone on a second row (4+1). */
+  .col:last-child .foot-stats {
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
   }
 
   .foot-stats div {

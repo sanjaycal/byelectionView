@@ -122,6 +122,15 @@ These cost real time; check them before assuming the CSS is broken.
   with a devtools panel docked). The fix was `min-width: 0` on the card,
   `overflow-wrap: anywhere` on the riding title, and a stats row that wraps.
   If a new column is added, give it the same treatment.
+- **The modal's foot stats are an auto-fill grid, not a flex wrap.** The
+  stat pairs under each results list are sized `repeat(auto-fill, minmax(8rem,
+  1fr))` — `8.5rem` for the 2025 column, which runs five pairs to the current
+  column's six and would otherwise strand its last pair alone on a second
+  row at full width — so they sit on one row while they fit and wrap onto
+  aligned table rows with however many pairs land on each. The minimum is
+  the wrap point: smaller crams every pair into one squeezed row, larger
+  breaks the rows early and lopsided. Do not go back to flex-wrap; its
+  second row is ragged because the pairs have different natural widths.
 - **Tables size their columns to their content.** The modal's rows used to be
   tables with `table-layout: fixed` and sized numeric columns, because a long
   candidate name used to push the votes column off the edge of the modal. They
