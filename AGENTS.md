@@ -53,7 +53,13 @@ another one.
   `--` (`normalizeRidingName` in ec.js). Polls are scraped through the same
   CORS proxy fallback as the results but at most once a minute
   (`POLLS_REFRESH_MS`), not on every poll, and failures are silent — the
-  cards fall back to `N/A`. Ballots cast is shown alongside.
+  cards fall back to `N/A`. Ballots cast is shown alongside. The same page
+  also carries a `Number of electors on list: E` line, and the download has
+  no electors column, so `parsePollsReporting` scrapes that too; the modal's
+  current column shows the electors count and a live turnout derived from it
+  (`ballots cast ÷ electors`, computed in the modal from the download's
+  total, so it moves on every results poll even though the riding page is
+  only fetched once a minute).
 - **The 2025 file is generated, not hand-edited.** `scripts/fetch-previous-results.mjs`
   pulls riding results from Wikipedia (whose underlying source is Elections
   Canada). It keys them by the Elections Canada spelling (`Chicoutimi--Le

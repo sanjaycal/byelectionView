@@ -66,20 +66,28 @@ export function parseDistrictsIndex(text) {
 }
 
 /**
- * Reads the "Polls Reporting: N of M (P %)" line off a riding results page.
- * The value sits in its own markup element after the label, and proxies return
- * either raw HTML or markdown text, so allow a short gap and match the plain
- * text rather than the tags.
+ * Reads the "Polls Reporting: N of M (P %)" line and the "Number of electors
+ * on list: E" line off a riding results page. Each value sits in its own
+ * markup element after its label, and proxies return either raw HTML or
+ * markdown text, so allow a short gap and match the plain text rather than
+ * the tags. The download has no electors column, so the electors count (and
+ * the turnout the modal derives from it) can only come from here.
  */
 export function parsePollsReporting(text) {
   const match = text.match(
     /Polls\s+Reporting:?\s*[\s\S]{0,400}?(\d[\d,]*)\s*of\s*([\d,]+)\s*\(\s*([\d.]+)\s*%\s*\)/i
   )
   if (!match) return null
+
+  const electors = text.match(
+    /Number of electors on list:?\s*[\s\S]{0,400}?([\d,]+)/i
+  )
+
   return {
     reporting: Number(match[1].replace(/,/g, '')),
     total: Number(match[2].replace(/,/g, '')),
-    pct: Number.parseFloat(match[3]) || 0
+    pct: Number.parseFloat(match[3]) || 0,
+    electors: electors ? Number(electors[1].replace(/,/g, '')) : null
   }
 }
 

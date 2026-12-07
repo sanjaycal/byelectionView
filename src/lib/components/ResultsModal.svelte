@@ -108,6 +108,10 @@
           <div><dt>Ballots cast</dt><dd>{formatNumber(riding.totalBallots)}</dd></div>
           <div><dt>Rejected</dt><dd>{formatNumber(riding.rejected)}</dd></div>
           <div><dt>Valid votes</dt><dd>{formatNumber(riding.totalBallots - riding.rejected)}</dd></div>
+          {#if polls?.electors}
+            <div><dt>Turnout</dt><dd>{formatPct((riding.totalBallots / polls.electors) * 100)}</dd></div>
+            <div><dt>Electors</dt><dd>{formatNumber(polls.electors)}</dd></div>
+          {/if}
         </dl>
       </section>
 
