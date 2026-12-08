@@ -59,7 +59,10 @@ another one.
   current column shows the electors count and a live turnout derived from it
   (`ballots cast ÷ electors`, computed in the modal from the download's
   total, so it moves on every results poll even though the riding page is
-  only fetched once a minute).
+  only fetched once a minute). r.jina.ai serves stale cached snapshots of
+  these pages (a riding stuck at "0 of 0" while the live site was already
+  reporting), so `fetchText` in `ec.js` appends a `_=<timestamp>`
+  cache-buster to every proxied target. Do not remove it.
 - **The 2025 file is generated, not hand-edited.** `scripts/fetch-previous-results.mjs`
   pulls riding results from Wikipedia (whose underlying source is Elections
   Canada). It keys them by the Elections Canada spelling (`Chicoutimi--Le

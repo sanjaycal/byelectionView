@@ -220,10 +220,24 @@ export function parseResults(text) {
   return { ridings: out, updatedLine }
 }
 
+/**
+ * Appends a per-request cache-buster. r.jina.ai serves stale cached snapshots
+ * of these otherwise-static-looking URLs (a riding page stuck at "0 of 0"
+ * while the live site was already reporting), so every proxied fetch must
+ * carry a fresh `_` param to sidestep the proxy's cache. Elections Canada
+ * ignores the unknown parameter. Same-origin fixtures skip it.
+ */
+function bustCache(target) {
+  const sep = target.includes('?') ? '&' : '?'
+  return `${target}${sep}_=${Date.now()}`
+}
+
 /** Fetches a URL through a CORS proxy, or directly for same-origin paths. */
 export async function fetchText(target, template, signal) {
   // Same-origin (relative) sources are fetched directly, no proxy needed.
-  const proxyUrl = target.startsWith('/') ? target : buildProxyUrl(template, target)
+  const proxyUrl = target.startsWith('/')
+    ? target
+    : buildProxyUrl(template, bustCache(target))
   if (!proxyUrl) throw new Error('No proxy configured')
 
   const res = await fetch(proxyUrl, { signal, headers: { Accept: 'text/plain, */*' } })
