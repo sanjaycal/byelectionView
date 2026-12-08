@@ -8,20 +8,16 @@ export const EC_RESULTS_URL = 'https://enr.elections.ca/DownloadResults.aspx'
 export const EC_DISTRICTS_URL = 'https://enr.elections.ca/ElectoralDistricts.aspx?lang=e'
 
 /**
- * The Elections Canada download endpoint does not send CORS headers, so a browser
- * cannot read it directly. Each proxy below turns the request into a CORS query.
- * `{url}` is replaced with the URL-encoded target URL.
+ * The Elections Canada download endpoint does not send CORS headers, so a
+ * browser cannot read it directly. r.jina.ai is the only proxy kept: the
+ * others repeatedly returned stale, blocked or unusable responses, and only
+ * jina survived the polls-page cache testing. The fallback loop in
+ * App.svelte still walks whatever entries are listed here, so re-adding one
+ * later restores the automatic fallback. `{url}` is replaced with the
+ * URL-encoded target URL.
  */
 export const PROXY_TEMPLATES = [
-  { id: 'jina', label: 'r.jina.ai', template: 'https://r.jina.ai/{raw}' },
-  { id: 'allorigins', label: 'allorigins', template: 'https://api.allorigins.win/raw?url={url}' },
-  { id: 'codetabs', label: 'codetabs', template: 'https://api.codetabs.com/v1/proxy?quest={url}' },
-  { id: 'corsproxy-io', label: 'corsproxy.io', template: 'https://corsproxy.io/?url={url}' },
-  { id: 'corsproxy-org', label: 'corsproxy.org', template: 'https://corsproxy.org/?{raw}' },
-  { id: 'cors-sh', label: 'proxy.cors.sh', template: 'https://proxy.cors.sh/{raw}' },
-  { id: 'whateverorigin', label: 'whateverorigin', template: 'https://whateverorigin.org/get?url={url}' },
-  { id: 'cors-lol', label: 'cors.lol', template: 'https://api.cors.lol/?url={url}' },
-  { id: 'custom', label: 'custom', template: '' }
+  { id: 'jina', label: 'r.jina.ai', template: 'https://r.jina.ai/{raw}' }
 ]
 
 export function buildProxyUrl(template, target) {

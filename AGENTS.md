@@ -27,10 +27,12 @@ another one.
    settings panel; it is clamped to the 30s-5m window and persisted in
    `localStorage` under `byelection.refreshTime`.
 2. The Elections Canada endpoint sends no CORS headers, so the request goes
-   through a CORS proxy. `PROXY_TEMPLATES` lists them; the app tries the
-   selected one first and falls back through the rest until one returns a
-   response that actually contains the results table. The winner is shown in the
-   header and stored in `localStorage`.
+   through a CORS proxy. `PROXY_TEMPLATES` in `src/lib/ec.js` lists them;
+   r.jina.ai is the only entry left (the others repeatedly served stale,
+   blocked or unusable responses). The fallback loop in `App.svelte`
+   (`fetchViaFallback`) still walks whatever entries the list has, so
+   re-adding one later restores the automatic fallback. The winner is shown
+   in the header and stored in `localStorage`.
 3. `parseResults()` splits the tab delimited file. It locates the header row by
    looking for `Electoral district number` rather than assuming it is on line
    2, because some proxies (r.jina.ai) prepend their own preamble. Column

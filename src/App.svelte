@@ -34,7 +34,7 @@
   let sourceLine = $state('')
   let fetchedAt = $state(null)
   let via = $state('')
-  let proxyId = $state('allorigins')
+  let proxyId = $state('jina')
   let sourceUrl = $state(EC_RESULTS_URL)
   let showSettings = $state(false)
   let nextRefresh = $state(0)
@@ -346,7 +346,8 @@
     <button type="button" onclick={load}>refresh now</button>
     <p class="hint">
       The Elections Canada download endpoint sends no CORS headers, so the browser reads it
-      through a proxy. Swap the proxy here if one is blocked on your network.
+      through r.jina.ai, the only reliable proxy &mdash; the others served stale or blocked
+      responses and were removed.
     </p>
   </div>
 {/if}
