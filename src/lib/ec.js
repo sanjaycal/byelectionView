@@ -221,15 +221,19 @@ export function parseResults(text) {
 }
 
 /**
- * Appends a per-request cache-buster. r.jina.ai serves stale cached snapshots
+ * Appends a per-minute cache-buster. r.jina.ai serves stale cached snapshots
  * of these otherwise-static-looking URLs (a riding page stuck at "0 of 0"
  * while the live site was already reporting), so every proxied fetch must
- * carry a fresh `_` param to sidestep the proxy's cache. Elections Canada
- * ignores the unknown parameter. Same-origin fixtures skip it.
+ * carry a fresh `_` param to sidestep the proxy's cache. The value is
+ * minute-resolution: requests within the same minute share one URL (so the
+ * proxy's cache absorbs repeated fetches), and the buster rolls over at most
+ * a minute later. Elections Canada ignores the unknown parameter. Same-origin
+ * fixtures skip it.
  */
 function bustCache(target) {
+  const minute = Math.floor(Date.now() / 60_000)
   const sep = target.includes('?') ? '&' : '?'
-  return `${target}${sep}_=${Date.now()}`
+  return `${target}${sep}_=${minute}`
 }
 
 /** Fetches a URL through a CORS proxy, or directly for same-origin paths. */
